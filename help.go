@@ -5,9 +5,9 @@ import (
 )
 
 var cmdHelp = &Command{
-	Run: runHelp,
-	Usage: "help [<command>] | [--more]",
-	Desc: "Show help about nob or about a specific command",
+	Run:   runHelp,
+	Usage: "help [<command>]",
+	Desc:  "Show help about nob or about a specific command",
 }
 
 func init() {
@@ -22,7 +22,7 @@ func runHelp(params *[]string) int {
 	cmdname := (*params)[0]
 	cmd := NobRunner.commands[cmdname]
 	if cmd != nil {
-		cmd.PrintUsageAndDesc()	
+		cmd.PrintUsageAndDesc()
 	} else {
 		fmt.Println("Command not found.")
 		return 1
@@ -30,20 +30,20 @@ func runHelp(params *[]string) int {
 	return 0
 }
 
-var helpMsg = `nob is a neocities-oriented blog manager.
+var helpMsg = `nob is a simple static site generator for blogs.
 Usage: nob <command> [<params>]
 
 Commands:
- create		Create a new blog. You must type the dirname
- new		Create a new entry for your blog
- build		Apply changes to your blog HTML files
+ create		Create a new blog
+ new		Create a new entry in content/
+ build		Generate the static site in the output directory
  help		Show help about a command or about nob
  version	Show version and exit
 
-Wiki: https://github.com/nshebang/nob/wiki
+Repo: https://github.com/nshebang/nob
+Issues: https://github.com/nshebang/nob/issues
 `
 
 func PrintHelp() {
-	fmt.Print(helpMsg)	
+	fmt.Print(helpMsg)
 }
-

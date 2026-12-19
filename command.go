@@ -11,7 +11,11 @@ type Command struct {
 }
 
 func (c *Command) PrintUsageAndDesc() {
-	fmt.Printf("Usage: nob %s\n\n", c.Usage)
-	fmt.Printf("%s\n", c.Desc)
+	printUsageAndDesc(c.Usage, c.Desc)
+}
+
+func printUsageAndDesc(usage, desc string) {
+	fmt.Printf("Usage: nob %s\n\n", usage)
+	fmt.Printf("%s\n", desc)
 }
 

@@ -1,0 +1,64 @@
+package main
+
+import (
+	"net/url"
+	"strings"
+
+	"github.com/gomarkdown/markdown"
+	"github.com/gomarkdown/markdown/ast"
+	"github.com/gomarkdown/markdown/html"
+	"github.com/gomarkdown/markdown/parser"
+)
+
+// renderMarkdown converts Markdown to HTML. When absBase is non-empty, relative
+// links and image sources are resolved against it, which is required for feeds
+// where the HTML is rendered outside the context of the original page.
+func renderMarkdown(md string, absBase string) string {
+	p := parser.NewWithExtensions(parser.CommonExtensions | parser.AutoHeadingIDs | parser.SuperSubscript)
+	doc := markdown.Parse([]byte(md), p)
+
+	if absBase != "" {
+		ast.WalkFunc(doc, func(node ast.Node, entering bool) ast.WalkStatus {
+			if !entering {
+				return ast.GoToNext
+			}
+			switch n := node.(type) {
+			case *ast.Link:
+				n.Destination = []byte(absoluteRef(absBase, string(n.Destination)))
+			case *ast.Image:
+				n.Destination = []byte(absoluteRef(absBase, string(n.Destination)))
+			}
+			return ast.GoToNext
+		})
+	}
+
+	renderer := html.NewRenderer(html.RendererOptions{Flags: html.CommonFlags})
+	return string(markdown.Render(doc, renderer))
+}
+
+func absoluteRef(base, ref string) string {
+	if ref == "" || strings.HasPrefix(ref, "#") {
+		return ref
+	}
+	r, err := url.Parse(ref)
+	if err != nil || r.Scheme != "" {
+		return ref
+	}
+	b, err := url.Parse(base)
+	if err != nil {
+		return ref
+	}
+	return b.ResolveReference(r).String()
+}
+
+func resolveURL(base, ref string) string {
+	b, err := url.Parse(base)
+	if err != nil {
+		return ref
+	}
+	r, err := url.Parse(ref)
+	if err != nil {
+		return ref
+	}
+	return b.ResolveReference(r).String()
+}

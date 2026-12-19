@@ -3,13 +3,14 @@ package main
 import (
 	"fmt"
 	"time"
-	"github.com/nshebang/nob/blogmngr"
 )
 
+const buildDesc = "Generate the static site from content/ into the output directory"
+
 var cmdBuild = &Command{
-	Run: runBuild,
-	Usage: "build [--autodelete | -d]",
-	Desc: "Apply changes to your blog static files",
+	Run:   runBuild,
+	Usage: "build",
+	Desc:  buildDesc,
 }
 
 func init() {
@@ -17,29 +18,24 @@ func init() {
 }
 
 func runBuild(params *[]string) int {
-	if !blogmngr.IsBlog() {
-		fmt.Println("The current directory does not seem to be a nob blog.")
+	if len(*params) > 0 {
+		fmt.Printf("Error: unknown option %s\n", (*params)[0])
+		printUsageAndDesc("build", buildDesc)
 		return 1
 	}
 
-	autodelete := false
-	if len(*params) > 0 {
-		if (*params)[0] == "--autodelete" || (*params)[0] == "-d" {
-			autodelete = true
-		}
+	cfg, err := LoadConfig(".")
+	if err != nil {
+		fmt.Println("Error:", err)
+		return 1
 	}
 
-	fmt.Println("Building public HTML files + RSS feed")
-	if autodelete {
-		fmt.Println("Entries without a Markdown file will be deleted!")
+	start := time.Now()
+	fmt.Printf("Building site into %s/\n", cfg.Output)
+	if err := BuildSite(".", cfg); err != nil {
+		fmt.Println("Error:", err)
+		return 1
 	}
-	start := time.Now().UnixNano() / int64(time.Millisecond)
-
-	blogmngr.BuildStatic(autodelete)
-
-	end := time.Now().UnixNano() / int64(time.Millisecond)
-	fmt.Printf("Done! (%d ms)\n", end - start)
-
+	fmt.Printf("Done! (%d ms)\n", time.Since(start).Milliseconds())
 	return 0
 }
-

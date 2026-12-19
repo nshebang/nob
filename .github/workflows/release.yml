@@ -13,47 +13,41 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Go
-        uses: actions/setup-go@v3
+        uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version-file: go.mod
 
-      - name: Install dependencies
-        run: |
-          go mod tidy
-          go mod vendor
+      - name: Run tests
+        run: go test ./...
 
-      - name: Create directories
+      - name: Build release binaries
         run: |
-          mkdir -p release/nob-linux
-          mkdir -p release/nob-windows
-          mkdir -p release/nob-macos
+          set -euo pipefail
+          mkdir -p dist
 
-      - name: Build neosaki binary
-        run: |
-          GOOS=linux GOARCH=amd64 go build
-          mv nob release/nob-linux
-          GOOS=windows GOARCH=amd64 go build
-          mv nob.exe release/nob-windows
-          GOOS=darwin GOARCH=amd64 go build
-          mv nob release/nob-macos
+          build() {
+            local goos="$1" goarch="$2" bin="$3" archive="$4"
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+              go build -trimpath -ldflags="-s -w" -o "dist/$bin" .
+            (cd dist && zip -q -9 "$archive" "$bin" && rm "$bin")
+            echo "$archive: $(du -h "dist/$archive" | cut -f1)"
+          }
 
-      - name: Create zipped release package
-        run: |
-          zip -r release/nob-linux.zip release/nob-linux/nob
-          zip -r release/nob-windows.zip release/nob-windows/nob.exe
-          zip -r release/nob-macos.zip release/nob-macos/nob
+          build linux amd64 nob nob-linux.zip
+          build windows amd64 nob.exe nob-windows.zip
+          build darwin amd64 nob nob-macos.zip
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           files: |
-            release/nob-linux.zip
-            release/nob-windows.zip
-            release/nob-macos.zip
+            dist/nob-linux.zip
+            dist/nob-windows.zip
+            dist/nob-macos.zip
           tag_name: ${{ github.ref_name }}
-          prerelease: false 
+          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
