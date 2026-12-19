@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-19
+
 ### Added
 
 - Complete Hatsu JSON Feed Extension support: `_hatsu.about` (extension URL),
@@ -111,5 +113,6 @@ migration guide.
 - `DATE RFC2822` front matter field.
 - Unimplemented `--more` flag from `nob help` usage text.
 
-[Unreleased]: https://github.com/nshebang/nob/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/nshebang/nob/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/nshebang/nob/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/nshebang/nob/compare/v2.1.0...v3.0.0
