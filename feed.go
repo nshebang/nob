@@ -7,13 +7,18 @@ import (
 	"time"
 )
 
+const hatsuExtensionAbout = "https://github.com/importantimport/hatsu/issues/1"
+
 type jsonFeed struct {
 	Version     string           `json:"version"`
 	Title       string           `json:"title"`
 	HomePageURL string           `json:"home_page_url"`
 	FeedURL     string           `json:"feed_url"`
 	Description string           `json:"description,omitempty"`
+	Icon        string           `json:"icon,omitempty"`
+	Language    string           `json:"language,omitempty"`
 	Authors     []jsonFeedAuthor `json:"authors"`
+	Hatsu       *jsonFeedHatsu   `json:"_hatsu,omitempty"`
 	Items       []jsonFeedItem   `json:"items"`
 }
 
@@ -21,10 +26,17 @@ type jsonFeedAuthor struct {
 	Name string `json:"name"`
 }
 
+type jsonFeedHatsu struct {
+	About       string `json:"about,omitempty"`
+	Aliases     string `json:"aliases,omitempty"`
+	BannerImage string `json:"banner_image,omitempty"`
+}
+
 type jsonFeedItem struct {
 	ID            string   `json:"id"`
 	URL           string   `json:"url"`
 	Title         string   `json:"title"`
+	Summary       string   `json:"summary,omitempty"`
 	ContentHTML   string   `json:"content_html"`
 	DatePublished string   `json:"date_published"`
 	Tags          []string `json:"tags,omitempty"`
@@ -41,14 +53,24 @@ func buildJSONFeed(site SiteInfo, entries []feedEntry) ([]byte, error) {
 		HomePageURL: site.URL,
 		FeedURL:     site.FeedURL,
 		Description: site.Description,
+		Icon:        site.Icon,
+		Language:    site.Language,
 		Authors:     []jsonFeedAuthor{{Name: author}},
 		Items:       make([]jsonFeedItem, 0, len(entries)),
+	}
+	if site.Hatsu != "" {
+		feed.Hatsu = &jsonFeedHatsu{
+			About:       hatsuExtensionAbout,
+			Aliases:     site.HatsuAliases,
+			BannerImage: site.HatsuBannerImage,
+		}
 	}
 	for _, e := range entries {
 		feed.Items = append(feed.Items, jsonFeedItem{
 			ID:            e.URL,
 			URL:           e.URL,
 			Title:         e.Title,
+			Summary:       e.Summary,
 			ContentHTML:   e.HTML,
 			DatePublished: e.Date.UTC().Format(time.RFC3339),
 			Tags:          e.Tags,
@@ -75,6 +97,7 @@ type rssChannel struct {
 	Title       string        `xml:"title"`
 	Link        string        `xml:"link"`
 	Description string        `xml:"description"`
+	Language    string        `xml:"language,omitempty"`
 	AtomLink    rssAtomLink   `xml:"atom:link"`
 	Items       []rssFeedItem `xml:"item"`
 }
@@ -104,6 +127,7 @@ func buildRSSFeed(site SiteInfo, entries []feedEntry) ([]byte, error) {
 		Title:       site.Title,
 		Link:        site.URL,
 		Description: site.Description,
+		Language:    site.Language,
 		AtomLink: rssAtomLink{
 			Href: site.RSSURL,
 			Rel:  "self",

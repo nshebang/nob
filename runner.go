@@ -5,11 +5,11 @@ import (
 )
 
 type Runner struct {
-	commands	map[string]*Command	
+	commands map[string]*Command
 }
 
 func NewRunner() *Runner {
-	return &Runner {
+	return &Runner{
 		commands: make(map[string]*Command),
 	}
 }
@@ -22,7 +22,7 @@ func (r *Runner) Execute() int {
 
 	cmdname := os.Args[1]
 	params := os.Args[2:]
- 
+
 	cmd := r.commands[cmdname]
 
 	if cmd == nil {
@@ -36,4 +36,3 @@ func (r *Runner) Execute() int {
 func (r *Runner) AppendCmd(name string, command *Command) {
 	r.commands[name] = command
 }
-

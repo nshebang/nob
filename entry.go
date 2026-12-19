@@ -15,6 +15,7 @@ type Entry struct {
 	Title     string
 	Date      time.Time
 	Tags      []string
+	Summary   string
 	Draft     bool
 	ContentMD string
 	Path      string
@@ -104,6 +105,8 @@ func parseEntryFile(path string) (*Entry, error) {
 			hasDate = true
 		case "tags":
 			e.Tags = parseTags(val)
+		case "summary":
+			e.Summary = val
 		case "draft":
 			if val == "" {
 				continue
@@ -183,6 +186,9 @@ func (e *Entry) formatFrontMatter() string {
 	fmt.Fprintf(&b, "title: %s\n", e.Title)
 	fmt.Fprintf(&b, "date: %s\n", e.Date.UTC().Format(time.RFC3339))
 	fmt.Fprintf(&b, "tags: %s\n", strings.Join(e.Tags, ", "))
+	if e.Summary != "" {
+		fmt.Fprintf(&b, "summary: %s\n", e.Summary)
+	}
 	fmt.Fprintf(&b, "draft: %t\n", e.Draft)
 	b.WriteString("---\n")
 	b.WriteString(e.ContentMD)

@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Complete Hatsu JSON Feed Extension support: `_hatsu.about` (extension URL),
+  `hatsu_aliases` and `hatsu_banner_image` config options emitted in
+  `feed.json`.
+- `icon` and `language` config options, emitted in JSON Feed (and `<language>`
+  in RSS).
+- Optional `summary` front matter field, emitted in JSON Feed; an automatic
+  plain-text excerpt is generated when it is omitted. Hatsu uses it as note
+  content.
+- Post templates receive `.Summary`, and site templates receive
+  `.Site.Icon`, `.Site.Language`, `.Site.HatsuAliases` and
+  `.Site.HatsuBannerImage`.
+
 ### Changed
 
 - Release workflow builds smaller static binaries with

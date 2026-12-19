@@ -100,12 +100,17 @@ url = %s
 title = "Blog"
 description = ""
 # author = ""
+# icon = "https://example.com/avatar.png"
+# language = "en"
 output = "public"
 # false generates post/index.html (clean URLs); true generates post.html
 ugly_urls = false
 
 # Optional ActivityPub bridge (Hatsu). When set, templates receive
-# .AS2URL and .NoticeURL for each post.
+# .AS2URL and .NoticeURL for each post, and feed.json includes the
+# Hatsu JSON Feed extension.
 # hatsu = "https://hatsu.example.com"
+# hatsu_aliases = "myblog"
+# hatsu_banner_image = "https://example.com/banner.png"
 `, strconv.Quote(siteURL))
 }

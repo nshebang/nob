@@ -1,14 +1,37 @@
 package main
 
 import (
+	stdhtml "html"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/gomarkdown/markdown"
 	"github.com/gomarkdown/markdown/ast"
-	"github.com/gomarkdown/markdown/html"
+	mdhtml "github.com/gomarkdown/markdown/html"
 	"github.com/gomarkdown/markdown/parser"
 )
+
+var htmlTagRegexp = regexp.MustCompile(`<[^>]*>`)
+
+// excerptFromHTML produces a short plain-text summary from rendered HTML.
+func excerptFromHTML(rendered string, limit int) string {
+	text := htmlTagRegexp.ReplaceAllString(rendered, " ")
+	text = stdhtml.UnescapeString(text)
+	text = strings.Join(strings.Fields(text), " ")
+	if text == "" {
+		return ""
+	}
+	runes := []rune(text)
+	if len(runes) <= limit {
+		return text
+	}
+	cut := string(runes[:limit])
+	if i := strings.LastIndex(cut, " "); i > 0 {
+		cut = cut[:i]
+	}
+	return strings.TrimSpace(cut) + "…"
+}
 
 // renderMarkdown converts Markdown to HTML. When absBase is non-empty, relative
 // links and image sources are resolved against it, which is required for feeds
@@ -32,7 +55,7 @@ func renderMarkdown(md string, absBase string) string {
 		})
 	}
 
-	renderer := html.NewRenderer(html.RendererOptions{Flags: html.CommonFlags})
+	renderer := mdhtml.NewRenderer(mdhtml.RendererOptions{Flags: mdhtml.CommonFlags})
 	return string(markdown.Render(doc, renderer))
 }
 

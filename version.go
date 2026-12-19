@@ -5,9 +5,9 @@ import (
 )
 
 var cmdVersion = &Command{
-	Run: runVersion,
+	Run:   runVersion,
 	Usage: "version",
-	Desc: "Show nob version and exit",
+	Desc:  "Show nob version and exit",
 }
 
 const version = "3.0.0"
@@ -20,4 +20,3 @@ func runVersion(params *[]string) int {
 	fmt.Printf("Version %s\n", version)
 	return 0
 }
-

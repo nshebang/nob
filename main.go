@@ -10,4 +10,3 @@ func main() {
 	err := NobRunner.Execute()
 	os.Exit(err)
 }
-

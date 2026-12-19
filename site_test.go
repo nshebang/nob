@@ -22,7 +22,7 @@ func writeTestFile(t *testing.T, path, content string) {
 func TestParseEntryFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "gatos.md")
-	writeTestFile(t, path, "---\r\ntitle: Diario de gatos\r\ndate: 2025-01-16\r\ntags: gatos, #miau, gatos, perros\r\ndraft: false\r\n---\r\n\r\nHola\r\n")
+	writeTestFile(t, path, "---\r\ntitle: Diario de gatos\r\ndate: 2025-01-16\r\ntags: gatos, #miau, gatos, perros\r\nsummary: Un resumen\r\ndraft: false\r\n---\r\n\r\nHola\r\n")
 
 	e, err := parseEntryFile(path)
 	if err != nil {
@@ -30,6 +30,9 @@ func TestParseEntryFile(t *testing.T) {
 	}
 	if e.Slug != "gatos" || e.Title != "Diario de gatos" || e.Draft {
 		t.Fatalf("unexpected entry: %+v", e)
+	}
+	if e.Summary != "Un resumen" {
+		t.Fatalf("summary = %q", e.Summary)
 	}
 	if got, want := e.Date.Format("2006-01-02"), "2025-01-16"; got != want {
 		t.Fatalf("date = %q, want %q", got, want)
@@ -80,9 +83,9 @@ func TestParseEntryDateFormats(t *testing.T) {
 func TestToSlug(t *testing.T) {
 	cases := map[string]string{
 		"Hablemos de Serial Experiments Lain": "hablemos-de-serial-experiments-lain",
-		"  ¡Hola, mundo!  ":                  "hola-mundo",
-		"'quotes' and /slashes\\":            "quotes-and-slashes",
-		"---":                                "post",
+		"  ¡Hola, mundo!  ":                   "hola-mundo",
+		"'quotes' and /slashes\\":             "quotes-and-slashes",
+		"---":                                 "post",
 	}
 	for in, want := range cases {
 		if got := toSlug(in); got != want {
@@ -99,9 +102,13 @@ url = "https://example.com/blog"
 title = "Mi blog"
 description = "Hola"
 author = "Olivia"
+icon = "https://example.com/icon.png"
+language = "es"
 output = "dist"
 ugly_urls = true
 hatsu = "https://hatsu.example.com/"
+hatsu_aliases = "carol"
+hatsu_banner_image = "https://example.com/banner.png"
 `)
 	cfg, err := LoadConfig(dir)
 	if err != nil {
@@ -116,6 +123,10 @@ hatsu = "https://hatsu.example.com/"
 	if cfg.Output != "dist" || !cfg.UglyURLs || cfg.Hatsu != "https://hatsu.example.com" {
 		t.Fatalf("unexpected config: %+v", cfg)
 	}
+	if cfg.Icon != "https://example.com/icon.png" || cfg.Language != "es" ||
+		cfg.HatsuAliases != "carol" || cfg.HatsuBannerImage != "https://example.com/banner.png" {
+		t.Fatalf("unexpected config: %+v", cfg)
+	}
 
 	bad := []string{
 		`url = "not a url"`,
@@ -123,6 +134,11 @@ hatsu = "https://hatsu.example.com/"
 		`url = "https://example.com/"` + "\noutput = \"content/site\"",
 		`url = "https://example.com/"` + "\nunknown = \"x\"",
 		`url = "https://example.com/"` + "\nhatsu = \"nope\"",
+		`url = "https://example.com/"` + "\nicon = \"not a url\"",
+		`url = "https://example.com/"` + "\nhatsu_aliases = \"carol\"",
+		`url = "https://example.com/"` + "\nhatsu = \"https://hatsu.example.com\"\nhatsu_aliases = \"@carol\"",
+		`url = "https://example.com/"` + "\nhatsu = \"https://hatsu.example.com\"\nhatsu_banner_image = \"nope\"",
+		`url = "https://example.com/"` + "\nhatsu_banner_image = \"https://example.com/banner.png\"",
 	}
 	for _, c := range bad {
 		d := t.TempDir()
@@ -140,7 +156,11 @@ url = "https://example.com/blog/"
 title = "Blog de prueba"
 description = "Desc"
 author = "Olivia"
+icon = "https://example.com/icon.png"
+language = "es"
 hatsu = "https://hatsu.example.com"
+hatsu_aliases = "carol"
+hatsu_banner_image = "https://example.com/banner.png"
 `)
 	writeTestFile(t, filepath.Join(dir, "templates", "index.html"), indexTemplate)
 	writeTestFile(t, filepath.Join(dir, "templates", "post.html"),
@@ -149,6 +169,7 @@ hatsu = "https://hatsu.example.com"
 title: Gatos <script>alert(1)</script>
 date: 2024-12-16T09:35:40Z
 tags: gatos, miau
+summary: Resumen manual
 draft: false
 ---
 Hola **mundo**
@@ -226,10 +247,18 @@ No debe salir.
 		Version     string `json:"version"`
 		HomePageURL string `json:"home_page_url"`
 		FeedURL     string `json:"feed_url"`
-		Items       []struct {
+		Icon        string `json:"icon"`
+		Language    string `json:"language"`
+		Hatsu       *struct {
+			About       string `json:"about"`
+			Aliases     string `json:"aliases"`
+			BannerImage string `json:"banner_image"`
+		} `json:"_hatsu"`
+		Items []struct {
 			ID            string   `json:"id"`
 			URL           string   `json:"url"`
 			Title         string   `json:"title"`
+			Summary       string   `json:"summary"`
 			ContentHTML   string   `json:"content_html"`
 			DatePublished string   `json:"date_published"`
 			Tags          []string `json:"tags"`
@@ -245,6 +274,13 @@ No debe salir.
 	if feed.Version != "https://jsonfeed.org/version/1.1" || feed.FeedURL != "https://example.com/blog/feed.json" {
 		t.Fatalf("unexpected feed metadata: %+v", feed)
 	}
+	if feed.Icon != "https://example.com/icon.png" || feed.Language != "es" {
+		t.Fatalf("unexpected feed icon/language: %+v", feed)
+	}
+	if feed.Hatsu == nil || feed.Hatsu.About != hatsuExtensionAbout ||
+		feed.Hatsu.Aliases != "carol" || feed.Hatsu.BannerImage != "https://example.com/banner.png" {
+		t.Fatalf("unexpected _hatsu extension: %+v", feed.Hatsu)
+	}
 	if len(feed.Items) != 1 {
 		t.Fatalf("expected 1 feed item, got %d", len(feed.Items))
 	}
@@ -254,6 +290,9 @@ No debe salir.
 	}
 	if item.DatePublished != "2024-12-16T09:35:40Z" {
 		t.Errorf("date_published = %q", item.DatePublished)
+	}
+	if item.Summary != "Resumen manual" {
+		t.Errorf("summary = %q", item.Summary)
 	}
 	if !strings.Contains(item.ContentHTML, `src="https://example.com/blog/gatos/img/foto.png"`) {
 		t.Errorf("relative image not absolutized in feed content: %s", item.ContentHTML)
@@ -273,6 +312,7 @@ No debe salir.
 	rss := string(rssData)
 	for _, want := range []string{
 		`<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">`,
+		`<language>es</language>`,
 		`<guid isPermaLink="true">` + pageURL + `</guid>`,
 		`<pubDate>Mon, 16 Dec 2024 09:35:40 +0000</pubDate>`,
 		`<atom:link href="https://example.com/blog/rss.xml" rel="self" type="application/rss+xml">`,
@@ -336,6 +376,20 @@ Hola
 	}
 	if !strings.Contains(string(feedData), `"url": "`+pageURL+`"`) {
 		t.Errorf("feed item URL mismatch:\n%s", feedData)
+	}
+	if strings.Contains(string(feedData), `"_hatsu"`) {
+		t.Errorf("_hatsu extension must not be emitted without hatsu config:\n%s", feedData)
+	}
+}
+
+func TestExcerptFromHTML(t *testing.T) {
+	got := excerptFromHTML("<p>Hola <strong>mundo</strong> &amp; compañía</p>", 100)
+	if got != "Hola mundo & compañía" {
+		t.Errorf("excerpt = %q", got)
+	}
+	long := excerptFromHTML("<p>uno dos tres cuatro cinco seis siete ocho nueve diez</p>", 20)
+	if len([]rune(long)) > 21 || !strings.HasSuffix(long, "…") {
+		t.Errorf("truncated excerpt = %q", long)
 	}
 }
 

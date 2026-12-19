@@ -13,13 +13,17 @@ import (
 const configFileName = "nob.toml"
 
 type Config struct {
-	URL         string
-	Title       string
-	Description string
-	Author      string
-	Output      string
-	UglyURLs    bool
-	Hatsu       string
+	URL              string
+	Title            string
+	Description      string
+	Author           string
+	Output           string
+	Icon             string
+	Language         string
+	UglyURLs         bool
+	Hatsu            string
+	HatsuAliases     string
+	HatsuBannerImage string
 }
 
 func defaultConfig() *Config {
@@ -73,8 +77,16 @@ func LoadConfig(root string) (*Config, error) {
 			cfg.Author = val
 		case "output":
 			cfg.Output = val
+		case "icon":
+			cfg.Icon = val
+		case "language":
+			cfg.Language = val
 		case "hatsu":
 			cfg.Hatsu = val
+		case "hatsu_aliases":
+			cfg.HatsuAliases = val
+		case "hatsu_banner_image":
+			cfg.HatsuBannerImage = val
 		case "ugly_urls":
 			b, err := strconv.ParseBool(strings.ToLower(val))
 			if err != nil {
@@ -142,7 +154,36 @@ func (c *Config) validate() error {
 		}
 		c.Hatsu = strings.TrimRight(c.Hatsu, "/")
 	}
+
+	if c.Icon != "" && !isHTTPURL(c.Icon) {
+		return fmt.Errorf("icon must be an absolute http(s) URL, got %q", c.Icon)
+	}
+	c.Language = strings.TrimSpace(c.Language)
+	c.HatsuAliases = strings.TrimSpace(c.HatsuAliases)
+	c.HatsuBannerImage = strings.TrimSpace(c.HatsuBannerImage)
+
+	if c.HatsuAliases != "" {
+		if c.Hatsu == "" {
+			return fmt.Errorf("hatsu_aliases requires \"hatsu\" to be set")
+		}
+		if strings.ContainsAny(c.HatsuAliases, " \t\r\n@/") {
+			return fmt.Errorf("hatsu_aliases must be a bare username without spaces or @, got %q", c.HatsuAliases)
+		}
+	}
+	if c.HatsuBannerImage != "" {
+		if c.Hatsu == "" {
+			return fmt.Errorf("hatsu_banner_image requires \"hatsu\" to be set")
+		}
+		if !isHTTPURL(c.HatsuBannerImage) {
+			return fmt.Errorf("hatsu_banner_image must be an absolute http(s) URL, got %q", c.HatsuBannerImage)
+		}
+	}
 	return nil
+}
+
+func isHTTPURL(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 func normalizeSiteURL(raw string) (string, error) {

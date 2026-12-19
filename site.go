@@ -12,13 +12,17 @@ import (
 )
 
 type SiteInfo struct {
-	Title       string
-	Description string
-	Author      string
-	URL         string
-	FeedURL     string
-	RSSURL      string
-	Hatsu       string
+	Title            string
+	Description      string
+	Author           string
+	URL              string
+	FeedURL          string
+	RSSURL           string
+	Icon             string
+	Language         string
+	Hatsu            string
+	HatsuAliases     string
+	HatsuBannerImage string
 }
 
 type PostSummary struct {
@@ -34,6 +38,7 @@ type PostView struct {
 	Site      SiteInfo
 	Title     string
 	Date      string
+	Summary   string
 	Content   template.HTML
 	Tags      []string
 	URL       string
@@ -53,8 +58,9 @@ type IndexView struct {
 
 type feedEntry struct {
 	Entry
-	URL  string
-	HTML string
+	URL     string
+	HTML    string
+	Summary string
 }
 
 func BuildSite(root string, cfg *Config) error {
@@ -95,13 +101,17 @@ func BuildSite(root string, cfg *Config) error {
 	}
 
 	site := SiteInfo{
-		Title:       cfg.Title,
-		Description: cfg.Description,
-		Author:      cfg.Author,
-		URL:         cfg.URL,
-		FeedURL:     resolveURL(cfg.URL, "feed.json"),
-		RSSURL:      resolveURL(cfg.URL, "rss.xml"),
-		Hatsu:       cfg.Hatsu,
+		Title:            cfg.Title,
+		Description:      cfg.Description,
+		Author:           cfg.Author,
+		URL:              cfg.URL,
+		FeedURL:          resolveURL(cfg.URL, "feed.json"),
+		RSSURL:           resolveURL(cfg.URL, "rss.xml"),
+		Icon:             cfg.Icon,
+		Language:         cfg.Language,
+		Hatsu:            cfg.Hatsu,
+		HatsuAliases:     cfg.HatsuAliases,
+		HatsuBannerImage: cfg.HatsuBannerImage,
 	}
 
 	posts := make([]PostSummary, 0, len(published))
@@ -113,6 +123,10 @@ func BuildSite(root string, cfg *Config) error {
 
 		pageContent := renderMarkdown(e.ContentMD, "")
 		feedContent := renderMarkdown(e.ContentMD, canonicalURL)
+		summary := e.Summary
+		if summary == "" {
+			summary = excerptFromHTML(feedContent, 280)
+		}
 
 		rootPrefix := "../"
 		homePath := "../"
@@ -125,6 +139,7 @@ func BuildSite(root string, cfg *Config) error {
 			Site:     site,
 			Title:    e.Title,
 			Date:     e.formattedDate(),
+			Summary:  summary,
 			Content:  template.HTML(pageContent),
 			Tags:     e.Tags,
 			URL:      canonicalURL,
@@ -155,9 +170,10 @@ func BuildSite(root string, cfg *Config) error {
 			TagsCSV: strings.Join(e.Tags, ","),
 		})
 		feedEntries = append(feedEntries, feedEntry{
-			Entry: e,
-			URL:   canonicalURL,
-			HTML:  feedContent,
+			Entry:   e,
+			URL:     canonicalURL,
+			HTML:    feedContent,
+			Summary: summary,
 		})
 	}
 

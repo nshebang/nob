@@ -68,6 +68,7 @@ to `false` when you are ready to publish.
 title: Diario de gatos
 date: 2024-12-16T09:35:40Z
 tags: gatos, miau
+summary: Un resumen corto de la entrada.
 draft: false
 ---
 
@@ -77,6 +78,9 @@ Contenido en **Markdown**.
 * `date` is required: use `YYYY-MM-DD` or RFC 3339
   (`YYYY-MM-DDTHH:MM:SSZ`). `nob new` writes a full timestamp.
 * `tags` is optional; separate tags with commas (`#` is stripped).
+* `summary` is optional; it is emitted as the JSON Feed `summary`. If omitted,
+  nob generates a short plain-text excerpt from the content. Hatsu builds each
+  Fediverse note from the title, the summary and the post URL.
 * `draft` is optional (`false` by default). Drafts are skipped by `build`.
 * `title` defaults to the filename.
 
@@ -92,7 +96,8 @@ Templates use Go's `html/template`; everything is HTML-escaped except
 `templates/index.html` receives:
 
 * `.Site.Title`, `.Site.Description`, `.Site.Author`, `.Site.URL`,
-  `.Site.FeedURL`, `.Site.RSSURL`, `.Site.Hatsu`
+  `.Site.FeedURL`, `.Site.RSSURL`, `.Site.Icon`, `.Site.Language`,
+  `.Site.Hatsu`, `.Site.HatsuAliases`, `.Site.HatsuBannerImage`
 * `.Posts`: each has `.Title`, `.Date`, `.URL` (absolute), `.Path` (relative),
   `.Tags`, `.TagsCSV`
 * `.Root` and `.HomePath`
@@ -100,8 +105,8 @@ Templates use Go's `html/template`; everything is HTML-escaped except
 `templates/post.html` receives:
 
 * `.Site` (same as above)
-* `.Title`, `.Date`, `.Content`, `.Tags`, `.URL` (canonical absolute),
-  `.Path`
+* `.Title`, `.Date`, `.Summary`, `.Content`, `.Tags`, `.URL` (canonical
+  absolute), `.Path`
 * `.Root`: prefix for static assets from this page (`../` with clean URLs,
   empty otherwise)
 * `.HomePath`: relative link back to the index
@@ -126,9 +131,13 @@ url = "https://example.com/blog/"   # required, absolute, trailing slash added
 title = "Mi blog"                   # default: Blog
 description = ""                    # used in feeds
 author = ""                         # used in feeds, falls back to title
+icon = "https://example.com/avatar.png" # optional, JSON Feed icon
+language = "es"                     # optional, BCP 47 language tag
 output = "public"                   # output directory, relative to blog root
 ugly_urls = false                   # false => clean URLs, true => .html files
 hatsu = ""                          # optional, see below
+hatsu_aliases = ""                  # optional, custom Fediverse username
+hatsu_banner_image = ""             # optional, Fediverse banner image URL
 ```
 
 With `ugly_urls = false` (default), a post in `content/gatos.md` is written to
@@ -146,10 +155,13 @@ URLs use `img/foto.png`.
 `nob build` always writes:
 
 * `public/feed.json`: JSON Feed 1.1 (preferred by Hatsu and modern readers)
-* `public/rss.xml`: RSS 2.0 with `<pubDate>`, `<guid>` and categories
+* `public/rss.xml`: RSS 2.0 with `<pubDate>`, `<guid>`, `<language>` and
+  categories
 
 Both use canonical absolute URLs and resolve relative links and images inside
 post HTML against the post URL, so they render correctly outside your site.
+`feed.json` also includes `icon`, `language` and per-item `summary` when
+configured/available.
 
 ## Hatsu / Fediverse
 
@@ -161,8 +173,28 @@ hatsu = "https://hatsu.example.com"
 ```
 
 nob then gives post templates `.AS2URL` for the ActivityPub alternate link
-and `.NoticeURL` (the `/notice/<base64url>` URL for backfeed/comments). The
-rest stays with Hatsu and your static host:
+and `.NoticeURL` (the `/notice/<base64url>` URL for backfeed/comments), and
+emits the [Hatsu JSON Feed Extension](https://hatsu.cli.rs/others/json-feed-extension.html)
+in `feed.json`:
+
+```toml
+hatsu = "https://hatsu.example.com"
+hatsu_aliases = "myblog"                                  # custom username (FEP-4adb/FEP-2c59)
+hatsu_banner_image = "https://example.com/banner.png"     # actor banner image
+```
+
+When `hatsu` is set, the feed includes `_hatsu.about` (the extension URL from
+the Hatsu spec), plus `aliases` and `banner_image` if configured. Hatsu also
+uses other standard feed/config fields:
+
+* `title` → actor display name.
+* `description` → actor summary/bio.
+* `icon` → actor avatar.
+* `language` → note language.
+* Item `summary` (from the `summary:` front matter field, or an automatic
+  plain-text excerpt) → note content together with the title and post URL.
+
+The rest stays with Hatsu and your static host:
 
 * The feed (`feed.json`, with `rss.xml` as fallback) and its auto-discovery
   links are already generated. Item `id` and `url` are identical absolute
@@ -175,8 +207,8 @@ rest stays with Hatsu and your static host:
 * For comments, `.NoticeURL` can be passed to a component such as KKna or
   Mastodon Comments; nob does not inject any JavaScript by default.
 
-Hatsu is completely optional: if `hatsu` is empty, no Fediverse markup is
-added to your pages.
+Hatsu is completely optional: if `hatsu` is empty, no Fediverse markup or
+`_hatsu` extension is added to your pages or feed.
 
 ## Upgrading from 2.x
 
