@@ -37,7 +37,12 @@ func excerptFromHTML(rendered string, limit int) string {
 // links and image sources are resolved against it, which is required for feeds
 // where the HTML is rendered outside the context of the original page.
 func renderMarkdown(md string, absBase string) string {
-	p := parser.NewWithExtensions(parser.CommonExtensions | parser.AutoHeadingIDs | parser.SuperSubscript)
+	p := parser.NewWithExtensions(parser.CommonExtensions |
+		parser.AutoHeadingIDs |
+		parser.SuperSubscript |
+		parser.Footnotes |
+		parser.Attributes |
+		parser.OrderedListStart)
 	doc := markdown.Parse([]byte(md), p)
 
 	if absBase != "" {
@@ -47,7 +52,11 @@ func renderMarkdown(md string, absBase string) string {
 			}
 			switch n := node.(type) {
 			case *ast.Link:
-				n.Destination = []byte(absoluteRef(absBase, string(n.Destination)))
+				// Footnote references store their footnote slug in Destination,
+				// not a URL; rewriting them would break the anchor links.
+				if n.NoteID == 0 {
+					n.Destination = []byte(absoluteRef(absBase, string(n.Destination)))
+				}
 			case *ast.Image:
 				n.Destination = []byte(absoluteRef(absBase, string(n.Destination)))
 			}
@@ -55,7 +64,9 @@ func renderMarkdown(md string, absBase string) string {
 		})
 	}
 
-	renderer := mdhtml.NewRenderer(mdhtml.RendererOptions{Flags: mdhtml.CommonFlags})
+	renderer := mdhtml.NewRenderer(mdhtml.RendererOptions{
+		Flags: mdhtml.CommonFlags | mdhtml.FootnoteReturnLinks,
+	})
 	return string(markdown.Render(doc, renderer))
 }
 

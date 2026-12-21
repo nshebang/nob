@@ -84,9 +84,12 @@ Contenido en **Markdown**.
 * `draft` is optional (`false` by default). Drafts are skipped by `build`.
 * `title` defaults to the filename.
 
-Markdown supports the usual extensions: tables, fenced code, footnotes,
-autolinking, strikethrough, sub/superscript, and LaTeX blocks (you need to
-load KaTeX or MathJax in your template to render the math).
+Markdown supports the usual extensions: tables, fenced code, footnotes
+(`[^1]` with definitions and inline `^[...]` notes, with return links),
+autolinking, strikethrough, sub/superscript, automatic heading IDs, block
+attributes (`{#id .class}`), ordered lists that keep their starting number,
+and LaTeX blocks (you need to load KaTeX or MathJax in your template to
+render the math).
 
 ## Templates
 

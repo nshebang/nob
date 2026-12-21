@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Enable the `Footnotes` (with return links), `Attributes` and
+  `OrderedListStart` Markdown parser extensions, alongside the existing
+  tables, fenced code, definition lists, MathJax, sub/superscript and
+  automatic heading IDs, for academic-style writing.
+- Footnote anchors are left untouched when resolving relative links for
+  feeds.
+
 ## [3.1.0] - 2026-12-19
 
 ### Added
